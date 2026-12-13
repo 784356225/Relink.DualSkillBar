@@ -33,3 +33,5 @@ dotnet publish src -c Release -o dist/Preview
 ```
 
 MIT 仅适用于本仓库原创代码与文档，不含游戏资源或存档。
+
+[四槽与变身能力：数据核对、原版对照与可选冷却实验](research/README.md)
