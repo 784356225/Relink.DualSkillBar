@@ -1,0 +1,15 @@
+# Generated files include data extracted from the player's own installation.
+*.msg
+*.bxm
+*.tbl
+*.zip
+data.i
+data.[0-9]*
+GBFR/
+dist/
+build/
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
