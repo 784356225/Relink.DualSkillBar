@@ -1,56 +1,35 @@
-# Relink.DualSkillBar — Sandalphon 4+4 实验
+# Relink.DualSkillBar · 圣德芬 LB 副栏实验
 
-**离线训练场原型 / Offline proof of concept · Steam 2.1.1 (26700131)**
+**这是 Windows 选技和按键预览工具，不是可施放技能的成品 Mod。** 目标是保留原四槽，另用 LB + X / Y / A / B 直接发动四个能力。不占方向键，不替换普攻、特殊攻击或连段。旧版动作表实验已从当前分支移除，请勿与本工具混用。
 
-目标是让圣德芬在战斗中使用四个原装技能和四个额外技能。当前版本尝试从地面普攻派生进入未装备的能力动作，**不是第二页 HUD，也不是八个原生装备槽**。已验证文件结构，尚未验证实战。未装备的技能可能无法发动、只有动作无效果，或不计算冷却。仅限离线训练测试，不用于联机。
+This Windows prototype previews four LB chords and saves a secondary Sandalphon loadout. It does **not** cast abilities, alter native slots or consume controller input. The overlay is separate from the game’s own menu. For offline testing only.
 
-An experimental data-only mod for Sandalphon. It redirects selected ground combo branches to existing ability actions. It does not implement native slot switching, a second HUD or independent cooldowns. Only the patch format and the resulting action table have been tested. No executable mod code, no save edits, no game files in this repository.
+## 在能力菜单上测试
 
-## 两种互斥的测试模式
+1. Windows x64，安装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)；先启动游戏（推荐无边框窗口），再运行 `DualSkillBar.Preview.exe`。不要把它放进 Reloaded-II 的 Mods 目录。
+2. 在游戏「能力」菜单中选择圣德芬的一项能力，等预览视频播放后按 **F8**，约一秒内不要移动光标。F8 只读取一次，不用于战斗切换。按键只在游戏前台检测，但工具不能确认你是否处于菜单。
+3. 如果只识别到一个能力，先核对浮层上显示的名称；名称不对就不要点击。如果没有唯一结果，在浮层里手动选一个名称。**用鼠标点 X / Y / A / B 对应的槽**，12 秒未操作则取消。每个槽重复以上步骤。再次给同槽选同一个能力会清空；把已分配的能力选到另一槽会交换两槽。不会写入游戏存档。
+4. 在离线训练场按住 **LB** 查看副栏，配合 **X / Y / A / B** 测试选择反馈。只读取 Windows 第一只 XInput 手柄。**游戏仍会收到原始按键**，例如防御、普攻或跳跃；建议在安全处测试。没有接管任何游戏操作、特效、伤害或冷却。右击通知区域图标退出，游戏退出时工具也会关闭。
 
-- **tap（建议先测）**：地面普攻连段中点按特殊攻击。以能力动作代替该段的普通后撤步分支。没有修改起手、普攻连段、长按变身或技能参数。若无反应，检查是否在地面普通形态、是否加载了正确版本。
-- **just（保守实验）**：只填四个原本为空的精准特殊攻击派生。普通后撤步不改。引擎未必在这四段检测精准特殊输入，即使 tap 生效，just 也可能无效。
+只想看界面可执行 `DualSkillBar.Preview.exe --demo`。通过下拉框模拟选择能力，点击槽位，再选「模拟战斗输入」测试手柄。预览配置在 `%LOCALAPPDATA%\Relink.DualSkillBar\PL2100.json`，顺序为 X、Y、A、B；模拟模式另存 `demo.json`。仅供本机该角色使用，不区分存档，不读取已解锁能力或原四槽，请手动避免与主栏重复。
 
-默认在游戏里手动装备 **极火虹光、独守天穹、凛冬暗夜、定法囚牢**（05–08）。下表是预期的四条额外路线，不会自动替你调整装备。
+## 技术状态
 
-| 地面输入（□=普通攻击、△=特殊攻击） | 尝试发动 | 动作 ID |
-| --- | --- | --- |
-| □ → △ | 天司之息 / Breath of Life | 2000 |
-| □ → □ → △ | 无路可逃 / No Way Out | 2100 |
-| □ → □ → □ → △ | 天光轨迹 / Ecliptica | 2200 |
-| □ → □ → □ → □ → △ | 一人之力 / The Power of One | 2300 |
+- Steam 2.1.1 的能力菜单资源中有 `AbilityTop`、`AbilitySelect`、`AbilityChange`，它们是菜单状态名称，不是外部可调用接口。安装的 Mod Manager 2.1.0 公开的是资源及版本接口，未提供能力施放接口。
+- `PreviewReader` 查询游戏进程当前占用的 `data/ui/{fhd/,}movie/ab_pl2100_01…08*.bk2` 文件，不读取视频内容。视频可能预加载、缓存或提前关闭，因此这只是选技提示，不是原生光标事件。已用独立进程打开本机预览文件验证识别逻辑，**没有验证实际游戏播放时的文件占用、鼠标交互或实体手柄**。
+- `Chords` 只处理新的面键按下，忽略 LB 单按、先按面键再补 LB、RB 同按、多面键冲突和持续按住。不生成键鼠宏。当前没有修改游戏进程或游戏文件。
+- 实战还需要接入原生输入分发、角色与菜单状态、装备和解锁检查、施放判定与每项技能自己的冷却。需要验证 LB 原有动作冲突、长按/松开、变身、换角色、换配置后冷却等行为，不能将播放动作当作成功施放。
 
-前面的 □ 按完美连击节奏推进，尤其第四条需要进入动作 114。tap 是在可派生时点按 △，不要长按；just 则在下一击的完美判定点输入 △。按键以游戏内实际映射为准。未验证天司长形态。
+## 从源码构建和验证
 
-## 从自己的游戏生成测试包
-
-需要 Python 3.9+ 和 [GBFRDataTools 2.0.0](https://github.com/Nenkai/GBFRDataTools/releases/tag/2.0.0)。关闭游戏，在仓库目录运行，替换两个路径：
+需要 Windows 和 .NET 10 SDK。运行时无需联网。测试不启动游戏。
 
 ```powershell
-python build.py --index 'D:\Games\Granblue Fantasy Relink\data.i' --tool 'D:\Tools\GBFRDataTools.exe' --mode tap
+dotnet run --project tests -c Release
+# 可选：使用本机游戏的预览文件，测试子进程只读打开文件
+dotnet run --project tests -c Release -- 'D:\Games\Granblue Fantasy Relink'
+dotnet publish src -c Release -o dist/Preview
+.\dist\Preview\DualSkillBar.Preview.exe --demo
 ```
 
-- 输出在 `dist/`，不改写原游戏、存档或 Reloaded-II 配置。已存在同名包时可用 `--out another.zip` 指定新文件。
-- `--mode just` 生成另一种测试包。两种模式共用一个 Mod ID，**不要同时安装**。
-- `--extra 3 2 1 4` 可以按顺序重排四条派生；也可从 1–8 任选四个不同编号（05 极火虹光、06 独守天穹、07 凛冬暗夜、08 定法囚牢）。手动装备剩下四个。不同技能对动作环境有不同要求，尤其反击和多段技。
-- 已有原版 `pl2100_action.msg` 时，可用 `python build.py --table PATH --mode tap`，无需再提取。
-
-## 安装与回退
-
-1. 安装 [Reloaded-II](https://github.com/Reloaded-Project/Reloaded-II/releases)、[Granblue Fantasy Relink Mod Manager](https://github.com/WistfulHopes/gbfrelink.utility.manager/releases/tag/2.1.0) 和 Reloaded File Redirector。
-2. 解压一个 ZIP 到 Reloaded-II 的 `Mods` 目录，确认 `Mods\gbfrelink.dualskillbar.sandalphon\ModConfig.json` 存在。
-3. 在对应游戏下勾选 `Sandalphon 4+4`，通过 Reloaded-II 启动。排除其他替换 `system/player/data/pl2100/pl2100_action.msg` 的 Mod。完美连击提前判定 Mod 改的是不同文件，但会改变输入时机，建议先单独测试。
-4. 回退只需取消勾选并重启。更换模式前退出游戏，替换同一 Mod 目录，勿叠加。
-
-## 训练场验收
-
-1. **先测第二条**：未装备无路可逃时，面对稍远的木桩输入两次普攻再点特殊攻击。记录是否突进、是否造成命中。若仍然只是后撤步，先检查日志与输入节奏。
-2. 若无效，将无路可逃改成已装备技能后重试作为对照。能播放动作不等于完整施放。
-3. 对每条路线记录首次效果、立刻复用能否生效、等待冷却后的行为，以及原四槽是否被消耗。若绕过冷却或影响其他槽，停止实战使用。不要用无限冷却设置做测试。
-4. 记录切换形态、重进训练场、停用 Mod 后的结果。未通过这些检查前不能认为八技能已实现。
-
-## 验证与许可
-
-`python -m unittest -v` 运行合成数据测试。另可安装 `msgpack`，设置环境变量 `RELINK_ACTION_TABLE` 指向本机原始动作表后重跑，独立解码两种生成结果并逐字段比对所有 66 个动作。该表重复使用 `ActionInfo` 作为键，不能按普通字典反序列化。构建器校验原表 SHA-256，保留记录顺序和非目标字节；其他版本默认拒绝生成。
-
-MIT 仅适用于本仓库的原创代码和文档。请勿提交游戏数据、生成的 ZIP 或存档。技能编号与名称参考 [Buff Timer Indicator](https://github.com/Dangoooooo613/GBFR_BuffTimerIndicator)；派生方案受到 [Complete character - Gran and Djeeta](https://www.nexusmods.com/granbluefantasyrelink/mods/811) 的启发。未使用其他 Mod 的游戏文件。
+MIT 仅适用于本仓库原创代码与文档，不含游戏资源或存档。
