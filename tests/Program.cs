@@ -55,6 +55,22 @@ internal static class Tests
         try
         {
             string config = Path.Combine(temp.FullName, "bar.json");
+            string observed = Path.Combine(temp.FullName, "observed.json");
+            File.WriteAllText(observed, """{"Pid":42,"UtcMs":2000,"Form":"base","Skills":[6,2,1,5]}""");
+            var auto = MainBar.Read(observed, 42, 2110)!.Complement();
+            Check(Bar.Buttons.Select(key => auto[key]).SequenceEqual([3,4,7,8]), "complement from training");
+            Check(MainBar.Read(observed, 41, 2110) == null, "wrong process");
+            Check(MainBar.Read(observed, 42, 3501) == null, "stale");
+            Check(MainBar.Read(observed, 42, 1999) == null, "future");
+            File.WriteAllText(observed, """{"Pid":42,"UtcMs":2000,"Form":"base","Skills":[6,2,1,1]}""");
+            Check(MainBar.Read(observed, 42, 2110) == null, "duplicate main slot");
+            File.WriteAllText(observed, """{"Pid":42,"UtcMs":2000,"Form":"wing","Skills":[6,2,1,5]}""");
+            var wing = MainBar.Read(observed, 42, 2110);
+            Check(wing?.Form == "wing" && wing.Skills.SequenceEqual([6,2,1,5]), "wing retains main loadout");
+            File.WriteAllText(observed, """{"Pid":42,"UtcMs":2000,"Skills":[6,2,1,5]}""");
+            Check(MainBar.Read(observed, 42, 2110) == null, "missing form");
+            File.WriteAllText(observed, "{");
+            Check(MainBar.Read(observed, 42, 2110) == null, "partial snapshot");
             bar.Save(config); moved.Save(config);
             var loaded = Bar.Load(config);
             Check(Bar.Buttons.All(key => loaded[key] == moved[key]), "settings round trip");

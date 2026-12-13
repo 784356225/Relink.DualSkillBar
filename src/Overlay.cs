@@ -12,6 +12,18 @@ internal sealed class Overlay : Form
     private readonly Chords chords = new();
     private readonly string path;
     private Bar bar;
+    private readonly string observationPath;
+    private MainBar? main;
+    private bool custom;
+    private long nextRefresh;
+
+    private bool Occupied(int id) => main?.Skills.Contains(id) == true;
+    private void RefreshMain()
+    {
+        if (game == null) return;
+        main = MainBar.Read(observationPath, game.Id, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        if (!custom) bar = main?.Complement() ?? new Bar();
+    }
     private readonly Label title = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter };
     private readonly Label note = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter };
     private readonly Dictionary<KeysDown, Label> slots = [];
@@ -28,6 +40,8 @@ internal sealed class Overlay : Form
             previews = new PreviewReader(Path.GetDirectoryName(game.MainModule!.FileName)!, game.Id);
         path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                             "Relink.DualSkillBar", game == null ? "demo.json" : "PL2100.json");
+        observationPath = Path.Combine(Path.GetDirectoryName(path)!, "observed.json");
+        custom = File.Exists(path);
         bar = Bar.Load(path);
         Text = "圣德芬 · LB 副栏输入测试（不施放）";
         BackColor = Color.FromArgb(18, 32, 53);
@@ -144,9 +158,17 @@ internal sealed class Overlay : Form
         try
         {
             if (game != null && (!GameInFront(out _) || Environment.TickCount64 >= expireAt)) return;
+            RefreshMain();
+            if (main?.Form == "wing") return;
+            if (Occupied(id) && bar[key] != id)
+            {
+                Feedback("主栏已装备该能力，请选择其他能力");
+                return;
+            }
             var next = bar.Assign(key, id);
             next.Save(path);
             bar = next;
+            custom = true;
             if (game != null) skill = 0;
             Feedback($"已保存 · LB + {key} → {Bar.Label(bar[key])}");
         }
@@ -176,7 +198,20 @@ internal sealed class Overlay : Form
                 Opacity = 0;
                 return;
             }
+            if (now >= nextRefresh) { RefreshMain(); nextRefresh = now + 250; }
             bool f8 = Input.PreviewRequested;
+            if (main?.Form == "wing")
+            {
+                // Wing actions are not the player's normal loadout. Pause the preview only.
+                skill = 0;
+                picking = picker.Visible = false;
+                lostFocus = true;
+                feedbackUntil = 0;
+                f8Held = f8;
+                chords.Update(null);
+                Opacity = 0;
+                return;
+            }
             if (f8 && !f8Held && !scanning) _ = ReadSelectionAsync();
             f8Held = f8;
             if (now >= expireAt) { skill = 0; picking = false; }
@@ -187,7 +222,8 @@ internal sealed class Overlay : Form
 
         var pad = Input.Read();
         var pressed = chords.Update(skill == 0 && !scanning && !picking ? pad : null);
-        if (pressed != KeysDown.None) Feedback($"输入测试 · LB + {pressed} → {Bar.Label(bar[pressed])}（不施放）");
+        if (pressed != KeysDown.None)
+            Feedback(Occupied(bar[pressed]) ? "与主栏重复 · 请重新分配" : $"输入测试 · LB + {pressed} → {Bar.Label(bar[pressed])}（不施放）");
         bool lb = (pad & (KeysDown.LB | KeysDown.RB)) == KeysDown.LB;
         if (game != null)
         {
@@ -196,13 +232,15 @@ internal sealed class Overlay : Form
             if (!show) return;
         }
         title.Text = picking ? "未识别到唯一预览 · 请手动选择能力" : scanning ? "正在读取能力预览，请勿移动菜单光标…" : skill == 0 ? "圣德芬   /   LB 副栏 · 仅测试输入" : $"已选择：{Bar.Label(skill)}    /    点击下方槽位分配";
+        if (skill == 0 && !picking && !scanning && main != null)
+            title.Text = custom ? "主栏已同步 · 自定义 LB 副栏（不施放）" : "主栏已同步 · 自动补齐 LB 副栏（不施放）";
         foreach (var (key, slot) in slots)
         {
             slot.Cursor = skill == 0 ? Cursors.Default : Cursors.Hand;
             slot.Text = $"LB + {key}\n{Bar.Label(bar[key])}";
-            slot.BackColor = lb && (pad & key) == key ? Color.Teal : Color.FromArgb(39, 64, 92);
+            slot.BackColor = Occupied(bar[key]) ? Color.Maroon : lb && (pad & key) == key ? Color.Teal : Color.FromArgb(39, 64, 92);
         }
-        note.Text = picking ? "仅副栏配置 · 不读取已解锁或已装备状态" : scanning ? "识别结果仅供确认，不会自动保存" : now < feedbackUntil ? feedback : skill != 0 ? "同槽再点清空 · 已有能力互换位置 · 不改游戏存档"
+        note.Text = picking ? "副栏配置 · 未核实解锁状态" : scanning ? "识别结果仅供确认，不会自动保存" : now < feedbackUntil ? feedback : skill != 0 ? "同槽再点清空 · 已有能力互换位置 · 不改游戏存档"
             : pad == null ? "未检测到 XInput 1 号手柄" : "仅测试输入 · 能力菜单按 F8 读取 · 原按键仍生效";
     }
 
