@@ -1,0 +1,13 @@
+{
+  "ModId": "gbfrelink.dualskillbar.universal",
+  "ModName": "Dual Skill Bar (Steam 2.1.1, offline preview)",
+  "ModAuthor": "784356225",
+  "ModVersion": "0.7.1",
+  "ModDescription": "Four additional slots per character. Press F/R3 in Abilities; hold Guard and press an ability shortcut in offline play.",
+  "ModDll": "DualSkillBar.Universal.dll",
+  "IsUniversalMod": false,
+  "CanUnload": false,
+  "SupportedAppId": ["granblue_fantasy_relink.exe"],
+  "ModDependencies": ["reloaded.sharedlib.hooks"],
+  "OptionalDependencies": []
+}

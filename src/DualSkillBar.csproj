@@ -1,14 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWindowsForms>true</UseWindowsForms>
+    <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>DualSkillBar.Preview</AssemblyName>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>0.7.1</Version>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>DualSkillBar.Universal</AssemblyName>
+    <ReloadedDir Condition="'$(ReloadedDir)' == ''">D:\Reloaded-II</ReloadedDir>
+    <HooksDir>$(ReloadedDir)\Mods\reloaded.sharedlib.hooks\x64</HooksDir>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="DualSkillBar.Tests" />
+    <Reference Include="Reloaded.Mod.Interfaces" HintPath="$(ReloadedDir)\Loader\X64\Reloaded.Mod.Interfaces.dll" Private="false" />
+    <Reference Include="Reloaded.Hooks.Definitions" HintPath="$(HooksDir)\Reloaded.Hooks.Definitions.dll" Private="false" />
+    <Reference Include="Reloaded.Hooks.ReloadedII.Interfaces" HintPath="$(HooksDir)\Reloaded.Hooks.ReloadedII.Interfaces.dll" Private="false" />
+    <None Update="ModConfig.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

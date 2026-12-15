@@ -1,20 +1,42 @@
-# Generated files include data extracted from the player's own installation.
+# Local game data (never redistribute)
 *.msg
 *.bxm
 *.tbl
-*.zip
 data.i
 data.[0-9]*
 GBFR/
-dist/
-build/
-__pycache__/
-*.pyc
-.venv/
-.vscode/
-.idea/
 
+# .NET build outputs and release packages
 bin/
 obj/
+artifacts/
+dist/
+build/
+*.dll
+*.exe
+*.pdb
+*.zip
+*.7z
+
+# Runtime data and local diagnostics
+/profiles/
+*.log
+*.dmp
+*.tmp
+*.bak
+
+# Python packaging tools
+__pycache__/
+*.py[cod]
+.venv/
+
+# IDE and OS metadata
 .vs/
+.vscode/
+.idea/
 *.user
+*.suo
+*.DotSettings.user
+Thumbs.db
+Desktop.ini
+.DS_Store

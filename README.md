@@ -1,43 +1,43 @@
-# Relink.DualSkillBar · 圣德芬 LB 副栏实验
+# Relink.DualSkillBar · 通用双技能栏
 
-**这是 Windows 选技和按键预览工具，不是可施放技能的成品 Mod。** 目标是保留原四槽，另用 LB + X / Y / A / B 直接发动四个能力。不占方向键，不替换普攻、特殊攻击或连段。旧版动作表实验已从当前分支移除，请勿与本工具混用。
+0.7.1 离线预览版（Steam 2.1.1）。每名角色新增四个副技能槽，使用游戏原生能力菜单和战斗技能栏。
 
-This Windows prototype previews four LB chords and saves a secondary Sandalphon loadout. It does **not** cast abilities, alter native slots or consume controller input. The overlay is separate from the game’s own menu. For offline testing only.
+## 安装和操作
 
-## 在能力菜单上测试
+1. 需要 Windows x64、对应 Steam 2.1.1 游戏文件、Reloaded-II 与 Reloaded.SharedLib.Hooks。先停用其他版本的双技能栏插件。
+2. 将 ZIP 内的 `gbfrelink.dualskillbar.universal` 文件夹解压到 Reloaded-II 的 `Mods` 目录，在 Relink 配置中启用 Dual Skill Bar。只包含 DLL 和 ModConfig.json，无需自行构建。仅供离线使用。
+3. 主栏仍由游戏原生能力菜单管理，按原版规则选技、换位、移除和保存。副栏在能力四槽页按 **F / R3** 切换，保留角色名旁的页标记、菱形图标和底部提示。首次默认四格空，不自动分配。只能选择该角色已学且不在主栏的技能；选到副栏已有技能时会换位。
+4. 战斗中按住当前绑定的**格挡键**再按技能键。默认手柄 LB + X/Y/B/A（左/上/右/下），键盘 Q + 1～4。单按格挡仍是防御，显式主栏键优先。按住格挡时复用原生技能栏展示副栏和冷却。
+5. 主栏或变身当前栏占用的同名技能会在副栏暂时隐藏，不会删掉其他格的配置。切换角色、改配或进入能力菜单会取消尚未发出的请求。每名角色独立保存，不区分同一账户下的存档；每次选择和发动前会复核学习状态。
 
-1. Windows x64，安装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)；先启动游戏（推荐无边框窗口），再运行 `DualSkillBar.Preview.exe`。不要把它放进 Reloaded-II 的 Mods 目录。
-2. 在游戏「能力」菜单中选择圣德芬的一项能力，等预览视频播放后按 **F8**，约一秒内不要移动光标。F8 只读取一次，不用于战斗切换。按键只在游戏前台检测，但工具不能确认你是否处于菜单。
-3. 如果只识别到一个能力，先核对浮层上显示的名称；名称不对就不要点击。如果没有唯一结果，在浮层里手动选一个名称。**用鼠标点 X / Y / A / B 对应的槽**，12 秒未操作则取消。每个槽重复以上步骤。再次给同槽选同一个能力会清空；把已分配的能力选到另一槽会交换两槽。不会写入游戏存档。
-4. 在离线训练场按住 **LB** 查看副栏，配合 **X / Y / A / B** 测试选择反馈。只读取 Windows 第一只 XInput 手柄。**游戏仍会收到原始按键**，例如防御、普攻或跳跃；建议在安全处测试。没有接管任何游戏操作、特效、伤害或冷却。右击通知区域图标退出，游戏退出时工具也会关闭。
+配置在 `%LOCALAPPDATA%\Relink.DualSkillBar\profiles\<角色哈希>.json`，按左/上/右/下存原生标签。没有对应角色的配置时从空栏开始。损坏的配置不会被自动覆盖；诊断日志为同级根目录下的 `universal.log`。禁用插件即可停止加载，不会用副栏覆盖原生主栏或写入游戏存档。
 
-只想看界面可执行 `DualSkillBar.Preview.exe --demo`。通过下拉框模拟选择能力，点击槽位，再选「模拟战斗输入」测试手柄。预览配置在 `%LOCALAPPDATA%\Relink.DualSkillBar\PL2100.json`，顺序为 X、Y、A、B；模拟模式另存 `demo.json`。仅供本机该角色使用，不区分存档，不检查能力是否解锁。默认不读取原四槽，请手动避免与主栏重复。
+副栏冷却按技能基础时长和充能数独立计算，确认施放后开始计时，不保证同步游戏内的减冷却效果。不同角色的变身换技与冷却显示尚未逐一实机验证。
 
-### 可选：训练场同步主栏
+## 项目结构
 
-按[只读观测说明](research/README.md#只读观测)启动 `observe.py --sync-preview` 后，预览工具会读取常态配装。没有自定义配置时，按能力编号从小到大将剩余四项填入 X、Y、A、B，不自动保存。有自定义配置时，重复项标红，不能新分配与主栏重复的能力。识别到极彩羽翼时暂停常态预览，恢复后继续，不用变身技能覆盖配置。
+`src/DualSkillBar.csproj` 是唯一的 Mod 项目，`src/Mod.cs` 负责加载、版本校验和初始化。
 
-只接收同一游戏进程、1.5 秒内的有效数据。同步中断后回到手动模式，自动补齐、重复检查和变身识别随之停止。上述行为只作用于浮层，不改变游戏输入。
+| 目录 | 职责 |
+| --- | --- |
+| `src/Input` | 按键映射、组合键识别和输入过滤 |
+| `src/Combat` | 角色状态、技能请求与确认、独立冷却 |
+| `src/Hud` | 战斗技能栏、冷却进度和就绪提示 |
+| `src/Menu` | 能力菜单、选技列表、页面标记和按键提示 |
+| `src/Configuration` | 四槽配置、有效性检查和按角色读写 |
+| `src/Interop` | 游戏内存读取、角色与动作表解析 |
+| `tools` | 发布包构建脚本 |
 
-## 技术状态
+## 构建与打包
 
-- Steam 2.1.1 的能力菜单资源中有 `AbilityTop`、`AbilitySelect`、`AbilityChange`，它们是菜单状态名称，不是外部可调用接口。安装的 Mod Manager 2.1.0 公开的是资源及版本接口，未提供能力施放接口。
-- `PreviewReader` 查询游戏进程当前占用的 `data/ui/{fhd/,}movie/ab_pl2100_01…08*.bk2` 文件，不读取视频内容。视频可能预加载、缓存或提前关闭，因此这只是选技提示，不是原生光标事件。已用独立进程打开本机预览文件验证识别逻辑，**没有验证实际游戏播放时的文件占用、鼠标交互或实体手柄**。
-- `Chords` 只处理新的面键按下，忽略 LB 单按、先按面键再补 LB、RB 同按、多面键冲突和持续按住。不生成键鼠宏。当前没有修改游戏进程或游戏文件。
-- 实战还需要接入原生输入分发、角色与菜单状态、装备和解锁检查、施放判定与每项技能自己的冷却。需要验证 LB 原有动作冲突、长按/松开、变身、换角色、换配置后冷却等行为，不能将播放动作当作成功施放。
-
-## 从源码构建和验证
-
-需要 Windows 和 .NET 10 SDK。运行时无需联网。测试不启动游戏。
+需要支持 .NET 9 的 SDK 和上述 Reloaded-II 依赖。默认安装目录为 `D:\Reloaded-II`，可通过环境变量 `ReloadedDir` 指定其他路径。在仓库根目录执行：
 
 ```powershell
-dotnet run --project tests -c Release
-# 可选：使用本机游戏的预览文件，测试子进程只读打开文件
-dotnet run --project tests -c Release -- 'D:\Games\Granblue Fantasy Relink'
-dotnet publish src -c Release -o dist/Preview
-.\dist\Preview\DualSkillBar.Preview.exe --demo
+# 仅编译
+dotnet build src -c Release
+
+# 编译并打包（需要 Python 3）
+python tools/package.py
 ```
 
-MIT 仅适用于本仓库原创代码与文档，不含游戏资源或存档。
-
-[四槽与变身能力：数据核对、原版对照与可选冷却实验](research/README.md)
+默认输出到 `dist/`，也可将输出目录作为脚本的第一个参数。ZIP 仅包含 Mod 目录下的 `DualSkillBar.Universal.dll` 和 `ModConfig.json`。
