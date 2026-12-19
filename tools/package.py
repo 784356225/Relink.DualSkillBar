@@ -1,4 +1,4 @@
-"""Build and pack just the two Reloaded-II mod files, never the local game data."""
+"""Build both mutually exclusive editions and verify each two-file Reloaded-II archive."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -13,15 +13,20 @@ ROOT = Path(__file__).resolve().parents[1]
 def package(output):
     here = ROOT / "src"
     run(['dotnet', 'build', 'DualSkillBar.csproj', '-c', 'Release'], cwd=here, check=True)
-    folder = here / 'bin/Release/net9.0'
+    release = here / 'bin/Release'
+    pack(release / 'net9.0', output, 'Universal', '')
+    pack(release / 'AI/net9.0', output, 'AI', '-AI')
+
+
+def pack(folder, output, edition, suffix):
     manifest = json.loads((folder / 'ModConfig.json').read_bytes())
     mod = 'gbfrelink.dualskillbar.universal'
-    dll = 'DualSkillBar.Universal.dll'
+    dll = f'DualSkillBar.{edition}.dll'
     if manifest['ModId'] != mod or manifest['ModDll'] != dll:
         raise ValueError('wrong plugin')
     files = {mod + '/' + name: (folder / name).read_bytes() for name in ('ModConfig.json', dll)}
     output.mkdir(exist_ok=True, parents=True)
-    target = output / f"Relink-Dual-Skill-Bar-{manifest['ModVersion']}-Preview-2.1.1.zip"
+    target = output / f"Relink-Dual-Skill-Bar-{manifest['ModVersion']}{suffix}-Preview-2.1.1.zip"
     with ZipFile(target, 'w') as archive:
         for name, data in files.items():
             archive.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)

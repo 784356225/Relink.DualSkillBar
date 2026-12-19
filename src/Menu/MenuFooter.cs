@@ -8,13 +8,11 @@ public sealed partial class Mod
 {
     private IHook<MenuSlot>? layoutFooter;
     private bool hintAvailable, hintFailed;
-    private string hintLanguage = "";
 
     private void EnableFooter(SharedHooks hooks)
     {
         layoutFooter = hooks.CreateHook<MenuSlot>(FinishFooter, image + 0x23AF6E0);
         layoutFooter.Activate();
-        Log("Ability footer enabled");
     }
 
     // The pause UI hides every slot, repopulates the active guides and then
@@ -28,10 +26,9 @@ public sealed partial class Mod
         {
             if (Ref(footer) == image + 0x5ACC118) DrawHint(footer);
         }
-        catch (Exception e)
+        catch (Exception)
         {
             hintFailed = true;
-            Log("Ability footer disabled: " + e.GetType().Name);
         }
     }
 
@@ -107,7 +104,7 @@ public sealed partial class Mod
                     SetSprite(layer, Sprite(Ref(layer + 0x58), 15));
             }
         }
-        ReadOnlySpan<byte> caption = MenuEditor.SwitchHint(hintLanguage);
+        ReadOnlySpan<byte> caption = hudText.SwitchHint;
         fixed (byte* data = caption)
         {
             nint* text = stackalloc nint[2] { (nint)data, caption.Length };

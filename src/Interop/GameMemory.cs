@@ -17,6 +17,13 @@ internal static class GameMemory
     internal static nint Ref(nint address) => (nint)Read(address, 8);
     internal static uint Id(nint address) => (uint)Read(address, 4);
 
+    internal static byte DisplayLanguage(nint image)
+    {
+        // Steam 2.1.1: active text language, not voice (+0x51) or pending text (+0x53).
+        nint settings = Ref(image + 0x7D2AD10);
+        return settings != 0 ? (byte)Read(settings + 0x50, 1) : byte.MaxValue;
+    }
+
     internal static bool IsManualPlayer(nint image, nint entity) => entity != 0 && Ref(image + 0x712F908) == entity;
 
     internal static bool IsManualInput(nint image, nint packet)

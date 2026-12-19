@@ -56,7 +56,12 @@ internal static class NativeActor
         return true;
     }
 
-    private static Ability ReadAbility(nint row, uint tag) => new(tag, Id(row + 8),
+#if AI_SECONDARY
+    internal
+#else
+    private
+#endif
+    static Ability ReadAbility(nint row, uint tag) => new(tag, Id(row + 8),
         BitConverter.UInt32BitsToSingle(Id(row + 0x58)), (int)Id(row + 0x50));
 
     // UseAbilityAction selects the FIRST matching tag, not the lowest action

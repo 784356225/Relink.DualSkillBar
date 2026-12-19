@@ -29,11 +29,7 @@ public sealed partial class Mod
         ((delegate* unmanaged<nint, nint*, uint, void>)(image + 0x2DBA70))(manager, text, character);
         if (text[0] == 0 || text[1] <= 0 || text[1] > 96) return;
         string name = Encoding.UTF8.GetString((byte*)text[0], (int)text[1]);
-        // Resolve the same localization sample independently of the edited character.
-        ((delegate* unmanaged<nint, nint*, uint, void>)(image + 0x2DBA70))(manager, text, 0x718E1A14);
-        hintLanguage = text[0] != 0 && text[1] > 0 && text[1] <= 96
-            ? Encoding.UTF8.GetString((byte*)text[0], (int)text[1]) : "";
-        byte[] caption = Encoding.UTF8.GetBytes(MenuEditor.Caption(name, secondary, hintLanguage) + "\0");
+        byte[] caption = Encoding.UTF8.GetBytes(hudText.Caption(name, secondary) + "\0");
         fixed (byte* data = caption)
         {
             text[0] = (nint)data;

@@ -25,6 +25,13 @@ public sealed partial class Mod
     {
         playerTick!.OriginalFunction(actor);
         long now = Environment.TickCount64;
+#if AI_SECONDARY
+        if (!failed && actor != 0 && Ref(Ref(image + 0x712F908) + 0x70) != actor)
+        {
+            TickAi(actor, now);
+            return;
+        }
+#endif
         if (failed || actor == 0 || Ref(Ref(image + 0x712F908) + 0x70) != actor) return;
         try
         {
@@ -56,7 +63,7 @@ public sealed partial class Mod
                 Confirm(actor, now);
             }
         }
-        catch (Exception e) { failed = true; Log("Actor update disabled: " + e.Message); }
+        catch (Exception) { failed = true; }
     }
 
     private void Confirm(nint actor, long now)

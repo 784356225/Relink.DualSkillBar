@@ -3,7 +3,7 @@
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.7.1</Version>
+    <Version>0.7.2</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>DualSkillBar.Universal</AssemblyName>
     <ReloadedDir Condition="'$(ReloadedDir)' == ''">D:\Reloaded-II</ReloadedDir>
@@ -13,6 +13,17 @@
     <Reference Include="Reloaded.Mod.Interfaces" HintPath="$(ReloadedDir)\Loader\X64\Reloaded.Mod.Interfaces.dll" Private="false" />
     <Reference Include="Reloaded.Hooks.Definitions" HintPath="$(HooksDir)\Reloaded.Hooks.Definitions.dll" Private="false" />
     <Reference Include="Reloaded.Hooks.ReloadedII.Interfaces" HintPath="$(HooksDir)\Reloaded.Hooks.ReloadedII.Interfaces.dll" Private="false" />
-    <None Update="ModConfig.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="ModConfig.json" CopyToOutputDirectory="PreserveNewest" Condition="'$(AiVariant)' != 'true'" />
+    <Compile Remove="Ai/**/*.cs" Condition="'$(AiVariant)' != 'true'" />
+    <None Update="Ai/ModConfig.json" TargetPath="ModConfig.json" CopyToOutputDirectory="PreserveNewest" Condition="'$(AiVariant)' == 'true'" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(AiVariant)' == 'true'">
+    <DefineConstants>$(DefineConstants);AI_SECONDARY</DefineConstants>
+    <AssemblyName>DualSkillBar.AI</AssemblyName>
+    <OutputPath>bin/$(Configuration)/AI/</OutputPath>
+    <IntermediateOutputPath>obj/$(Configuration)/AI/</IntermediateOutputPath>
+  </PropertyGroup>
+  <Target Name="BuildAiVariant" AfterTargets="Build" Condition="'$(AiVariant)' != 'true' And '$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build" Properties="AiVariant=true;Configuration=$(Configuration)" />
+  </Target>
 </Project>

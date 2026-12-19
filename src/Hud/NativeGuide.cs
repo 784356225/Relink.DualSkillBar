@@ -23,9 +23,8 @@ public sealed partial class Mod
         updateGuide = hooks.CreateHook<UpdateGuide>(Update, image + 0x25FA650);
         populateGuide.Activate();
         updateGuide.Activate();
-        Log("Native command guide enabled");
         try { EnableCooldowns(hooks); }
-        catch (Exception e) { Log("Guide cooldowns off: " + e.GetType().Name); }
+        catch (Exception) { cooldownsEnabled = false; }
     }
 
     private void Update(nint view)

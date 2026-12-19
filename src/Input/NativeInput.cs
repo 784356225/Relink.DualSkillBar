@@ -37,7 +37,7 @@ public sealed partial class Mod
                 priorButtons = raw;
             }
         }
-        catch (Exception e) { failed = true; Log("Disabled: " + e.GetType().Name); }
+        catch (Exception) { failed = true; }
     }
 
     private void ResetInput(bool keepGuide = false)

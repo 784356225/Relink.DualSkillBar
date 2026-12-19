@@ -20,6 +20,7 @@ public sealed partial class Mod
     private IHook<MenuRow>? menuRow;
     private IHook<MenuSwap>? menuSwap;
     private readonly MenuEditor editor = new();
+    private HudText hudText = HudText.English;
     // Identity tokens only. Never dereference a menu from an earlier callback.
     private nint editing;
     private uint editingCharacter, pickerCharacter;
@@ -48,8 +49,7 @@ public sealed partial class Mod
         menuSwap.Activate(); menuRemove.Activate(); menuChoose.Activate(); menuOpen.Activate();
         menuRow.Activate(); menuSelect.Activate(); menuClose.Activate(); menuTick.Activate();
         try { EnableFooter(hooks); }
-        catch (Exception e) { Log("Ability hint unavailable: " + e.GetType().Name); }
-        Log("Ability editor enabled: R3 / F");
+        catch (Exception) { hintFailed = true; }
     }
 
     // Read-only lookup in the game's character and ability tables. 'head'
@@ -154,7 +154,7 @@ public sealed partial class Mod
         {
             hintAvailable = false;
             try { PollEditor(menu); }
-            catch (Exception e) { Log("Ability menu input: " + e.GetType().Name); }
+            catch (Exception) { hintAvailable = false; }
         }
         menuTick!.OriginalFunction(menu);
     }
@@ -183,6 +183,12 @@ public sealed partial class Mod
         bool toggle = editor.Toggle(canToggle,
             active && GetAsyncKeyState(0x46) < 0, active && (Id(image + 0x712BC28) & 0x8000) != 0);
         if (!active || !Supported(character) || pickerVisible) return;
+        var text = HudText.ForLanguage(DisplayLanguage(image));
+        if (text != hudText)
+        {
+            hudText = text;
+            pageDirty = true;
+        }
         if (!toggle && !repaint)
         {
             // The character panel can finish its own redraw after the four rows.
@@ -206,7 +212,6 @@ public sealed partial class Mod
         repaint = false;
         if (!RefreshRows(menu, index))
         {
-            Log($"Ability rows unavailable: size={Ref(menu + 0x60) - Ref(menu + 0x58):X}");
             if (toggle) editing = editing == 0 ? menu : 0;
             return;
         }
@@ -223,7 +228,7 @@ public sealed partial class Mod
         {
             int slot = (int)Id(PauseUI + 0x5b8);
             if ((uint)slot >= 4 || Id(menu + 0x358) != editingCharacter || !Supported(editingCharacter)) return;
-            if (!RefreshLearned(editingCharacter) || learned.Count == 0) { Log("No learned secondary abilities"); return; }
+            if (!RefreshLearned(editingCharacter) || learned.Count == 0) return;
             pickerCharacter = editingCharacter;
             pickerSlot = slot;
         }
@@ -277,6 +282,6 @@ public sealed partial class Mod
             preset = next;
             repaint = editing != 0;
         }
-        catch (Exception e) { Log("Secondary save failed: " + e.GetType().Name); }
+        catch (Exception) { /* Keep the last saved loadout. */ }
     }
 }

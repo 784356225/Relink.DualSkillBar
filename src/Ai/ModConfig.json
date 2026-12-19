@@ -1,0 +1,13 @@
+{
+  "ModId": "gbfrelink.dualskillbar.universal",
+  "ModName": "Dual Skill Bar + AI (Steam 2.1.1, offline preview)",
+  "ModAuthor": "784356225",
+  "ModVersion": "0.7.2",
+  "ModDescription": "AI preview. Offline party members can select learned secondary skills. Replaces the standard build.",
+  "ModDll": "DualSkillBar.AI.dll",
+  "IsUniversalMod": false,
+  "CanUnload": false,
+  "SupportedAppId": ["granblue_fantasy_relink.exe"],
+  "ModDependencies": ["reloaded.sharedlib.hooks"],
+  "OptionalDependencies": []
+}

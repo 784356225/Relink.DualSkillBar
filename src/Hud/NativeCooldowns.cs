@@ -28,7 +28,6 @@ public sealed partial class Mod
         drawMeter.Activate();
         animateReady.Activate();
         cooldownsEnabled = true;
-        Log("Native secondary cooldowns enabled");
     }
 
     // The actor draws meters separately from the label pass. Bind the four

@@ -87,6 +87,18 @@ internal sealed class Combat
     }
 
     internal void Reject() { awaiting = default; guardUntil = 0; }
+#if AI_SECONDARY
+    // Each party member owns a separate Combat. Only Observe consumes a charge.
+    internal bool AiReady(Ability skill, long now, bool full = false) =>
+        !Awaiting && now >= quietUntil && skill.Valid && Progress(skill.Tag, now) >= 1 &&
+        (!full || fullAt.GetValueOrDefault((Owner, skill.Tag)) <= now - suspended);
+
+    internal void BeginAi(Ability skill, long now)
+    {
+        awaiting = skill;
+        requestedAt = now;
+    }
+#endif
     internal void Observe(uint action, uint tag, long now, uint derivedFrom)
     {
         if (!awaiting.Valid) return;

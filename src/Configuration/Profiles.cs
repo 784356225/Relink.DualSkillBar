@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace DualSkillBar;
 
-internal sealed class Profiles(string root, Action<string> log)
+internal sealed class Profiles(string root)
 {
     private readonly Dictionary<uint, Loadout> cache = new();
     private readonly HashSet<uint> unreadable = new();
@@ -24,7 +24,6 @@ internal sealed class Profiles(string root, Action<string> log)
             catch (Exception e) when (e is JsonException or IOException or InvalidDataException or UnauthorizedAccessException)
             {
                 unreadable.Add(owner);
-                log($"Skipping invalid profile {owner:X8}: {e.GetType().Name}");
                 return false;
             }
         }
