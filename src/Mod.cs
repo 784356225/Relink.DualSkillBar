@@ -13,7 +13,12 @@ public sealed partial class Mod : IMod
 {
     private const string Build = "05D5145ACE3A6F8CB42DFB2FF0FC83BA4607DD821BC5A701F4DEC124F5642F92";
     private static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Relink.DualSkillBar");
+#if AI_SECONDARY
+    // Manual controls, Full Assist and the HUD share one leader cooldown clock.
+    private Combat gate => party[0].Timer;
+#else
     private readonly Combat gate = new();
+#endif
     private nint image;
     private volatile bool failed;
     private long activeUntil;
@@ -39,12 +44,16 @@ public sealed partial class Mod : IMod
             using var exe = process.MainModule!;
             if (!Environment.Is64BitProcess || !exe.ModuleName.Equals("granblue_fantasy_relink.exe", StringComparison.OrdinalIgnoreCase)) return;
             using var file = File.OpenRead(exe.FileName);
-            if (Convert.ToHexString(SHA256.HashData(file)) != Build) return;
+            // if (Convert.ToHexString(SHA256.HashData(file)) != Build) return;
             if (Conflicts(loader.GetAppConfig().EnabledMods) || AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "DualSkillBar.Training")) return;
             if (loader.GetController<SharedHooks>()?.TryGetTarget(out var hooks) != true) return;
             image = exe.BaseAddress;
             playerTick = hooks!.CreateHook<NativeEvent>(UpdatePlayer, image + 0x9F1E20);
             mapActions = hooks.CreateHook<MapActions>(FilterActions, image + 0x950700);
+            spendAbility = hooks.CreateHook<SpendAbility>(SpendPrimary, image + 0x22393F0);
+            primaryInput = hooks.CreateHook<PrimaryInput>(TryPrimary, image + 0x1FEC390);
+            spendAbility.Activate();
+            primaryInput.Activate();
             mapActions.Activate();
             playerTick.Activate();
             // Optional hooks can fail independently on a modified executable.

@@ -144,26 +144,34 @@ public sealed partial class Mod
         return true;
     }
 
-    private unsafe void DispatchAi(AiMember member, nint actor, Candidate selected, long now, nint node)
+    private void DispatchAi(AiMember member, nint actor, Candidate selected, long now, nint node)
     {
         member.Requested = default;
         member.Timer.BeginAi(selected.Skill, now);
-        if (node == 0)
-        {
-            if (!InvokeAbility(actor, selected.Skill)) member.Timer.Reject();
-        }
-        else
-        {
-            // The direct AI submitter reads the owner handle and the action.
-            // 9 is the native fallback in A0B1F0 for an unmapped action. Never
-            // feed it to native slot/charge checks (they alias primary slot 0).
-            byte* view = stackalloc byte[0x60];
-            Buffer.MemoryCopy((void*)node, view, 0x60, 0x60);
-            *(uint*)(view + 0x3C) = selected.Skill.Action;
-            *(uint*)(view + 0x40) = 9;
-            *(float*)(view + 0x4C) = selected.Range;
-            ((delegate* unmanaged<nint, void>)(image + 0xCB4CE0))((nint)view);
-        }
-        ConfirmAi(member, actor, Environment.TickCount64);
+        // The reservation prevents another cast while native code runs. The
+        // leader timer is also the input/HUD lock, so don't hold it here.
+        bool leader = member.Timer == gate;
+        if (leader) Monitor.Exit(gate);
+        bool accepted;
+        try { accepted = SubmitAi(actor, selected, node); }
+        finally { if (leader) Monitor.Enter(gate); }
+        if (member.Identity.Actor != actor || !member.Timer.Awaiting) return;
+        if (!accepted) member.Timer.Reject();
+        else ConfirmAi(member, actor, Environment.TickCount64);
+    }
+
+    private unsafe bool SubmitAi(nint actor, Candidate selected, nint node)
+    {
+        if (node == 0) return InvokeAbility(actor, selected.Skill);
+        // The direct AI submitter reads the owner handle and the action.
+        // 9 is the native fallback in A0B1F0 for an unmapped action. Never
+        // feed it to native slot/charge checks (they alias primary slot 0).
+        byte* view = stackalloc byte[0x60];
+        Buffer.MemoryCopy((void*)node, view, 0x60, 0x60);
+        *(uint*)(view + 0x3C) = selected.Skill.Action;
+        *(uint*)(view + 0x40) = 9;
+        *(float*)(view + 0x4C) = selected.Range;
+        ((delegate* unmanaged<nint, void>)(image + 0xCB4CE0))((nint)view);
+        return true;
     }
 }

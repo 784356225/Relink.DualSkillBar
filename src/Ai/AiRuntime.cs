@@ -19,6 +19,18 @@ public sealed partial class Mod
     private readonly AiMember[] party = [new(), new(), new(), new()];
     private volatile bool aiEnabled;
 
+    // 1C7EE8D sets +11 for either assist mode and +12 for Full Assist.
+    // Mirror the combat exclusions at 9ED7A6 and the full-AI flag at 9EDAD2.
+    // The saved preference alone can remain enabled in restricted quests.
+    private bool FullAssist()
+    {
+        nint flags = Ref(image + 0x712BEA0);
+        return flags != 0 && TryId(flags + 0x11, out uint mode) && (mode & 0x101) == 0x101 &&
+            TryId(flags + 1, out uint first) && (first & 1) == 0 &&
+            TryId(flags + 0x1E, out uint second) && (second & 1) == 0 &&
+            TryId(flags + 0xB, out uint third) && (third & 1) == 0;
+    }
+
     // Steam 2.1.1 party handles at 712F900, followed by the four actor pointers.
     // Never classify arbitrary non-controlled actors (e.g. quest NPCs) as allies.
     private int PartyIndex(nint actor)
@@ -26,8 +38,10 @@ public sealed partial class Mod
         if (actor == 0 || failed || !Offline()) return -1;
         nint leader = Ref(image + 0x712F908);
         nint manual = Ref(leader + 0x70);
-        if (manual == 0 || manual == actor) return -1;
-        for (int i = 0; i < 4; i++)
+        if (manual == 0) return -1;
+        if (manual == actor)
+            return Ref(image + 0x712F960) == actor && NativeActor.IsControlled(leader, actor) && FullAssist() ? 0 : -1;
+        for (int i = 1; i < 4; i++)
         {
             if (Ref(image + 0x712F960 + 8 * i) != actor) continue;
             nint entity = Ref(image + 0x712F908 + 24 * i);
@@ -38,15 +52,35 @@ public sealed partial class Mod
 
     private bool AiPlaying() => aiEnabled && !failed && !insideEditor && !pickerVisible && Focused();
 
+    // PlayerRuntime already advanced the clock, validated the loadout and
+    // confirmed casts. Publish that same snapshot to the AI under gate.
+    private void UpdateLeaderAi(long now)
+    {
+        var member = party[0];
+        if (!aiEnabled || gate.Slots == Loadout.Empty || !FullAssist())
+        {
+            member.Seen = 0;
+            member.Requested = default;
+            return;
+        }
+        var identity = (binding.Actor, binding.Owner, Ref(image + 0x712F908), Ref(image + 0x712F910));
+        if (member.Identity != identity || now - member.Seen > 200 || gate.ManualBusy)
+            member.Requested = default;
+        member.Identity = identity;
+        member.Binding = (binding.Table, binding.Count, binding.Equipped, binding.Active, binding.PrimaryIds, binding.Saved);
+        member.RefreshAt = nextCheck;
+        member.Seen = now;
+    }
+
     private void TickAi(nint actor, long now)
     {
         try
         {
             if (!aiEnabled) return;
             int i = PartyIndex(actor);
-            if (i < 0) return;
+            if (i <= 0) return; // Slot zero is updated by UpdateLeaderAi.
             var member = party[i];
-            if (!Monitor.TryEnter(member)) return;
+            if (!Monitor.TryEnter(member.Timer)) return;
             try
             {
                 if (member.Busy) return;
@@ -72,7 +106,7 @@ public sealed partial class Mod
                 member.Seen = playing ? now : 0;
                 if (playing) RefreshAi(member, actor, owner, now);
             }
-            finally { Monitor.Exit(member); }
+            finally { Monitor.Exit(member.Timer); }
         }
         catch (Exception) { aiEnabled = false; }
     }
@@ -97,18 +131,7 @@ public sealed partial class Mod
             member.Timer.Reset();
         }
         var slots = NativeActor.Eligible(saved, equipped, active);
-        Array.Clear(member.Abilities);
-        // Cache row indices only. The live actor supplies the current table on every use.
-        for (int j = 0; j < count; j++)
-        {
-            nint row = table + j * 0x358;
-            uint tag = NativeActor.ActionTag(row);
-            int slot = slots.Find(tag);
-            if (slot < 0 || member.Abilities[slot].Tag != 0) continue;
-            var skill = NativeActor.ReadAbility(row, tag);
-            member.Rows[slot] = j;
-            member.Abilities[slot] = skill;
-        }
+        NativeActor.Resolve(table, count, slots, member.Abilities, member.Rows);
         for (int j = 0; j < 4; ++j)
         {
             var skill = member.Abilities[j];

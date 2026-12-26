@@ -66,7 +66,7 @@ internal static class NativeActor
 
     // UseAbilityAction selects the FIRST matching tag, not the lowest action
     // number. Preserve that rule for chains, variants and follow-up attacks.
-    internal static void Resolve(nint first, int count, Loadout slots, Span<Ability> output)
+    internal static void Resolve(nint first, int count, Loadout slots, Span<Ability> output, Span<int> rows = default)
     {
         output.Clear();
         if (slots == Loadout.Empty) return;
@@ -75,7 +75,9 @@ internal static class NativeActor
             nint row = first + i * 0x358;
             uint tag = ActionTag(row);
             int slot = slots.Find(tag);
-            if (slot >= 0 && output[slot].Tag == 0) output[slot] = ReadAbility(row, tag);
+            if (slot < 0 || output[slot].Tag != 0) continue;
+            output[slot] = ReadAbility(row, tag);
+            if (!rows.IsEmpty) rows[slot] = i;
         }
     }
 

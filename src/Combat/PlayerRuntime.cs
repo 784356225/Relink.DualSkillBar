@@ -36,6 +36,7 @@ public sealed partial class Mod
         try
         {
             Ability request;
+            int slot;
             lock (gate)
             {
                 if (!Manual(actor) || !RefreshCombat(actor, now))
@@ -50,12 +51,16 @@ public sealed partial class Mod
                 if (now > activeUntil) ResetInput();
                 Volatile.Write(ref activeUntil, now + 100);
                 Confirm(actor, now);
+#if AI_SECONDARY
+                UpdateLeaderAi(now);
+#endif
                 request = gate.Take(now);
                 if (!request.Valid) return;
                 if (!CanDispatch(actor, request)) { gate.Reject(); return; }
+                slot = gate.Slots.Find(request.Tag);
             }
             // Never hold the input/HUD lock across a call back into the game.
-            bool accepted = InvokeAbility(actor, request);
+            bool accepted = InvokeAbility(actor, request, slot);
             lock (gate)
             {
                 if (binding.Actor != actor || !gate.Awaiting) return;
@@ -68,10 +73,10 @@ public sealed partial class Mod
 
     private void Confirm(nint actor, long now)
     {
-        if (!gate.Awaiting) return;
+        if (!gate.Tracking) return;
         uint action = Id(actor + 0x1BA50), tag = NativeActor.ActionTag(actor + 0x1BA48);
         // Untagged follow-ups can replace the initiating action within one frame.
-        gate.Observe(action, tag, now, Id(actor + 0x1BA48 + 0xB4));
+        gate.ObservePlayer(action, tag, Id(actor + 0x1BA48 + 0xB4), Id(actor + 0x1BDA0), now);
     }
 
     private bool RefreshCombat(nint actor, long now)
@@ -94,13 +99,20 @@ public sealed partial class Mod
                 slots = slots.Put(i, Loadout.Blank);
         }
         Span<Ability> abilities = stackalloc Ability[4];
+#if AI_SECONDARY
+        NativeActor.Resolve(table, count, slots, abilities, party[0].Rows);
+#else
         NativeActor.Resolve(table, count, slots, abilities);
+#endif
         for (int i = 0; i < 4; i++)
             if (abilities[i].Valid && primaryIds.Find(abilities[i].Action) >= 0) abilities[i] = default;
         // Never carry a queued cast over a form change, but do not flicker
         // the held guide or discard its independent cooldowns for this actor.
         if (binding != next) ResetInput(keepGuide: actor == binding.Actor && owner == binding.Owner);
         gate.Bind(owner, slots, abilities);
+#if AI_SECONDARY
+        abilities.CopyTo(party[0].Abilities);
+#endif
         binding = next;
         nextCheck = now + 500;
         return true;
@@ -119,7 +131,7 @@ public sealed partial class Mod
         return slot >= 0 && resolved[slot] == ability;
     }
 
-    private unsafe bool InvokeAbility(nint actor, Ability skill)
+    private unsafe bool InvokeAbility(nint actor, Ability skill, int slot = -1)
     {
         // PlayerCheckCanUseAbilityCondition (2239871): ask this character's
         // ability component about the action ID, not a borrowed primary slot.
@@ -127,9 +139,13 @@ public sealed partial class Mod
         nint check = Ref(vtable + 0x50);
         if (Ref(vtable + 0x10) != image + 0x9CC860 || check < image + 0x1000 || check >= image + 0x4A68000 ||
             ((delegate* unmanaged<nint, uint, byte>)check)(component, skill.Action) == 0) return false;
-        uint tag = skill.Tag;
-        // Same two arguments as the native UseAbilityAction tail call. A true
-        // return means the action was found; the cooldown waits for confirmation.
-        return ((delegate* unmanaged<nint, uint, byte>)(image + 0xA0B1F0))(actor, tag) != 0;
+        // AI has no physical input. Preserve its original tag dispatch.
+        if (slot < 0) return ((delegate* unmanaged<nint, uint, byte>)(image + 0xA0B1F0))(actor, skill.Tag) != 0;
+
+        // A0B1F0 would infer slot 9 for an unequipped ability. Its input
+        // is 0x7FFF. Use the same dispatch as 1FEC7AB with the actual slot
+        // so charge and combo checks read 15/18/16/17 from the player sample.
+        return ((delegate* unmanaged<nint, uint, int, byte, byte, byte>)(image + 0x9DBC70))
+            (actor, skill.Action, slot + 5, 0, 1) != 0;
     }
 }

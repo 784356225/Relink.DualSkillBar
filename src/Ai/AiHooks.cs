@@ -37,7 +37,13 @@ public sealed partial class Mod
         Site(0xCB476B, "4C8BB548030000", "mov rcx, rdi\nmov rdx, rsi\nmov r8, [rbp+0x348]\nmov r9, rbx", SelectDirect, true);
         availableHook = hooks.CreateHook<Available>(HasAbility, image + 0xBEDC00);
         rangeHook = hooks.CreateHook<InReach>(HasInRange, image + 0xA56460);
-        foreach (var site in aiSites) site.Hook.Activate();
+        foreach (var site in aiSites)
+        {
+            site.Hook.Activate();
+            // Reloaded.Hooks 4.3.2 installs the patch in Activate but only
+            // updates its public IsEnabled flag in Enable or Disable.
+            if (!site.Hook.IsEnabled) site.Hook.Enable();
+        }
         availableHook.Activate();
         rangeHook.Activate();
         aiEnabled = true;
@@ -138,10 +144,10 @@ public sealed partial class Mod
             int index = PartyIndex(actor);
             if (index < 0) return false;
             var member = party[index];
-            if (!Monitor.TryEnter(member)) return false;
+            if (!Monitor.TryEnter(member.Timer)) return false;
             try
             {
-                if (member.Busy) return false;
+                if (member.Busy || (index == 0 && gate.ManualBusy)) return false;
                 member.Busy = true;
                 try
                 {
@@ -171,7 +177,7 @@ public sealed partial class Mod
                 }
                 finally { member.Busy = false; }
             }
-            finally { Monitor.Exit(member); }
+            finally { Monitor.Exit(member.Timer); }
         }
         catch (Exception) { aiEnabled = false; return false; }
     }

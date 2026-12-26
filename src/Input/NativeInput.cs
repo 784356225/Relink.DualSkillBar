@@ -45,6 +45,10 @@ public sealed partial class Mod
         if (!keepGuide) Volatile.Write(ref showUntil, 0);
         rows = default;
         gate.Reset();
+#if AI_SECONDARY
+        party[0].Seen = 0;
+        party[0].Requested = default;
+#endif
         filter.Reset();
         priorButtons = KeysDown.None;
     }

@@ -38,8 +38,8 @@ internal struct ActionSample
 
 internal sealed class ActionFilter
 {
-    private ulong suppressed;
-    internal void Reset() => suppressed = 0;
+    private ulong suppressed, forwarded;
+    internal void Reset() => suppressed = forwarded = 0;
 
     // A keyboard ability shortcut also asserts Show Abilities on the same
     // frame. That's not a request to switch bars. A separately held primary
@@ -49,9 +49,21 @@ internal sealed class ActionFilter
     {
         var raw = Resolve(sample, bindings, previous);
         bool autoPrimary = (raw & RB) == 0 && (sample.Held & (1UL << 19)) != 0;
-        var consumed = raw & ~gate.Filter(raw, now);
+        var consumed = raw & ~gate.Filter(raw, now, out int slot);
         if (autoPrimary && (consumed & Faces) != 0) consumed |= RB;
+        // Keep the logical ability bit only. Restoring the physical pad
+        // button would also restore attack/jump. The first press is already
+        // submitted by UpdatePlayer, subsequent taps go to the native combo.
+        ulong hold = slot < 0 ? 0 : 1UL << ActionSample.Actions[slot + 2];
+        ulong taps = slot == gate.ActiveSlot ? hold : 0;
+        ulong pressed = sample.Pressed & taps, repeat = sample.Repeat & taps;
+        ulong released = sample.Released & forwarded;
         Apply(ref sample, consumed, bindings);
+        sample.Held |= hold;
+        sample.Pressed |= pressed;
+        sample.Repeat |= repeat;
+        sample.Released |= released;
+        forwarded = hold;
         return raw;
     }
 
